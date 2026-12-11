@@ -41,4 +41,4 @@ DEFAULT_ABLATIVE_TUMOR_DOSE_GY: Final[float] = 205.0   # Radiation segmentectomy
 LSF_TIER_NORMAL_MAX: Final[float] = 10.0      # LSF < 10%: No reduction (100%)
 LSF_TIER_MODERATE_MAX: Final[float] = 15.0    # 10% <= LSF < 15%: 20% reduction (80%)
 LSF_TIER_HIGH_MAX: Final[float] = 20.0        # 15% <= LSF <= 20%: 40% reduction (60%)
-# LSF > 20%: Contraindicated unless specifically proven lung dose < 30 Gy
+# LSF > 20%: Contraindicated unless specifically proven lung dose ≤ 30 Gy

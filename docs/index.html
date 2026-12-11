@@ -480,6 +480,7 @@
                     <div id="bsa-alert-box" class="p-3.5 sm:p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs">
                         <strong>Lung Shunt Status:</strong> Normal (&lt; 10%). No dose reduction needed.
                     </div>
+                    <div id="bsa-notes-box" class="hidden p-3.5 sm:p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs space-y-1"></div>
                 </div>
             </div>
         </section>
@@ -935,13 +936,34 @@
         }
 
         function clientCalculateBSA(payload) {
+            const notes = [];
             const height_m = payload.height_m;
             const weight_kg = payload.weight_kg;
+            const target_vol = payload.target_volume_cc;
+            let tumor_vol = Math.max(0, payload.tumor_volume_cc || 0);
+            const liver_vol = (payload.total_liver_volume_cc && payload.total_liver_volume_cc > 0) ? payload.total_liver_volume_cc : target_vol;
+
+            if (height_m < 1.0 || height_m > 2.2) {
+                notes.push(`Warning: Patient height (${height_m.toFixed(2)} m) is outside typical range [1.0, 2.2 m].`);
+            }
+            if (weight_kg < 30.0 || weight_kg > 200.0) {
+                notes.push(`Warning: Patient weight (${weight_kg.toFixed(1)} kg) is outside typical range [30, 200 kg].`);
+            }
+            if (tumor_vol > liver_vol) {
+                notes.push(`Warning: Tumor volume (${tumor_vol.toFixed(1)} cc) exceeds total liver volume (${liver_vol.toFixed(1)} cc); capped tumor volume to total liver volume.`);
+                tumor_vol = liver_vol;
+            } else if (tumor_vol > target_vol) {
+                notes.push(`Warning: Tumor volume (${tumor_vol.toFixed(1)} cc) exceeds target region volume (${target_vol.toFixed(1)} cc); verify whether total liver tumor burden or treated-region tumor volume was intended.`);
+            }
+
             const bsa = 0.20247 * Math.pow(height_m, 0.725) * Math.pow(weight_kg, 0.425);
-            const liver_vol = payload.total_liver_volume_cc || payload.target_volume_cc;
-            const ti = (payload.tumor_volume_cc / liver_vol) * 100.0;
-            const unscaled_act = Math.max(0, bsa - 0.2 + (payload.tumor_volume_cc / liver_vol));
-            const scaling = Math.min(1.0, payload.target_volume_cc / liver_vol);
+            const ti = (tumor_vol / liver_vol) * 100.0;
+            let unscaled_act = bsa - 0.2 + (tumor_vol / liver_vol);
+            if (unscaled_act < 0) {
+                unscaled_act = 0.0;
+                notes.push("Warning: Calculated unscaled activity is negative; clamped to 0 GBq.");
+            }
+            const scaling = Math.min(1.0, target_vol / liver_vol);
             const calculated_act = unscaled_act * scaling;
 
             let reduction_pct = 0.0;
@@ -959,6 +981,7 @@
             } else {
                 reduction_pct = 100.0;
                 status_str = "Contraindicated (> 20%)";
+                notes.push("CRITICAL: Lung shunt fraction > 20%. Administration is contraindicated per product monograph.");
             }
 
             const prescribed_act = calculated_act * (1.0 - reduction_pct / 100.0);
@@ -968,7 +991,8 @@
                 prescribed_activity_gbq: prescribed_act,
                 prescribed_activity_mbq: prescribed_act * 1000.0,
                 lsf_reduction_pct: reduction_pct,
-                lsf_status: status_str
+                lsf_status: status_str,
+                notes: notes
             };
         }
 
@@ -1299,6 +1323,17 @@
             } else {
                 alertBox.className = "p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs";
                 alertBox.innerHTML = `<strong>Dose Reduction Applied:</strong> ${data.lsf_reduction_pct}% reduction due to elevated shunt fraction.`;
+            }
+
+            const notesBox = document.getElementById('bsa-notes-box');
+            if (notesBox) {
+                if (data.notes && data.notes.length > 0) {
+                    notesBox.innerHTML = data.notes.map(n => `<div>⚠️ ${n}</div>`).join('');
+                    notesBox.classList.remove('hidden');
+                } else {
+                    notesBox.innerHTML = '';
+                    notesBox.classList.add('hidden');
+                }
             }
         }
 
