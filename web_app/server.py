@@ -92,6 +92,8 @@ class Y90RequestHandler(SimpleHTTPRequestHandler):
                     target_volume_cc=float(payload.get("target_volume_cc", 1200.0)),
                     lung_shunt_pct=float(payload.get("lung_shunt_pct", 5.0)),
                     residual_waste_pct=float(payload.get("residual_waste_pct", 3.0)),
+                    tissue_density_g_per_cc=float(payload.get("tissue_density_g_per_cc", 1.05)),
+                    lung_mass_kg=float(payload.get("lung_mass_kg", 1.0)),
                     exact_constant=bool(payload.get("exact_constant", False))
                 )
                 self._send_json_response({
@@ -118,7 +120,11 @@ class Y90RequestHandler(SimpleHTTPRequestHandler):
                     lung_shunt_pct=float(payload.get("lung_shunt_pct", 5.0)),
                     desired_tumor_dose_gy=float(payload.get("desired_tumor_dose_gy", 140.0)),
                     normal_liver_dose_limit_gy=float(payload.get("normal_liver_dose_limit_gy", 45.0)),
-                    lung_dose_limit_gy=float(payload.get("lung_dose_limit_gy", 30.0))
+                    lung_dose_limit_gy=float(payload.get("lung_dose_limit_gy", 30.0)),
+                    density_tumor_g_per_cc=float(payload.get("density_g_per_cc", 1.05)),
+                    density_normal_g_per_cc=float(payload.get("density_g_per_cc", 1.05)),
+                    lung_mass_kg=float(payload.get("lung_mass_kg", 1.0)),
+                    dose_constant=float(payload.get("dose_constant", 49.67))
                 )
                 self._send_json_response({
                     "tumor_volume_cc": res.tumor_volume_cc,

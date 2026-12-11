@@ -45,12 +45,12 @@ class ClinicalReportData:
 
 
 def generate_markdown_report(data: ClinicalReportData) -> str:
-    """Generate professional GitHub-flavored Markdown clinical report."""
-    md = f"""# Y-90 Radioembolization Dosimetry & Treatment Report
+    """Generate GitHub-flavored Markdown educational dosimetry summary report."""
+    md = f"""# Y-90 Radioembolization Educational Dosimetry Summary
 > ⚠️ **DISCLAIMER: FOR RESEARCH AND EDUCATIONAL USE ONLY**  
 > *This report is generated for research, educational, and verification purposes. It is not cleared as a medical device and must not be used as the sole basis for live clinical decision-making or patient treatment. All plans must be verified using validated, approved clinical systems.*
 
-**Date of Service**: {data.patient.date_of_service} | **Status**: Research Simulation
+**Date of Service**: {data.patient.date_of_service} | **Status**: Educational / Research Simulation
 
 ---
 
@@ -87,7 +87,7 @@ def generate_markdown_report(data: ClinicalReportData) -> str:
 ## 4. Calculated Absorbed Radiation Doses
 | Compartment | Mean Absorbed Dose | Clinical Guidance Limit | Compliance Status |
 | :--- | :--- | :--- | :--- |
-| **Tumor Target** | **{data.tumor_mean_dose_gy:.1f} Gy** | $\\ge 100 - 120\\text{{ Gy}}$ (Therapeutic) | {'PASS - Therapeutic' if data.tumor_mean_dose_gy >= 100 else 'CAUTION - Subtherapeutic'} |
+| **Tumor Target** | **{data.tumor_mean_dose_gy:.1f} Gy** | $\\ge 100 - 120\\text{{ Gy}}$ (Resin ref.; varies by histology/bead) | {'PASS - Above 100 Gy Ref' if data.tumor_mean_dose_gy >= 100 else 'NOTE - Below 100 Gy Ref'} |
 | **Normal Liver** | **{data.normal_liver_mean_dose_gy:.1f} Gy** | $\\le 40 - 70\\text{{ Gy}}$ | {'PASS - Safe' if data.normal_liver_mean_dose_gy <= 70 else 'WARNING - High Normal Dose'} |
 | **Lungs** | **{data.lung_mean_dose_gy:.1f} Gy** | $\\le 30\\text{{ Gy}}$ (Single Session) | {'PASS - Within Safe Limit' if data.lung_mean_dose_gy <= 30 else 'FAIL - Pneumonitis Risk'} |
 
@@ -141,8 +141,8 @@ def generate_html_report(data: ClinicalReportData) -> str:
 </head>
 <body>
     <div class="header">
-        <h1>Y-90 Radioembolization Dosimetry & Treatment Report</h1>
-        <div class="sub">Research & Educational Simulation Document</div>
+        <h1>Y-90 Radioembolization Educational Dosimetry Summary</h1>
+        <div class="sub">Research & Educational Simulation Document (Not for Clinical Use)</div>
     </div>
 
     <div style="background: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; padding: 10px 14px; margin-bottom: 20px; border-radius: 4px; font-size: 12px; color: #92400e;">

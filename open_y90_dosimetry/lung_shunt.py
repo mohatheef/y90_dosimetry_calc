@@ -62,7 +62,7 @@ def calculate_lung_shunt_planar(
         rec = "Moderate shunt: Reduce activity by 20% to safeguard lung tissue."
         safe = True
     elif status == LSFStatus.HIGH:
-        rec = "High shunt: Reduce activity by 40% and verify lung dose is strictly under 30 Gy."
+        rec = "High shunt (SIR-Spheres resin tier): Reduce activity by 40% and verify lung dose <= 30 Gy (glass microspheres use <= 30 Gy lung dose limit directly)."
         safe = True
     else:
         rec = "Contraindicated: Shunt > 20% carries unacceptable risk of radiation pneumonitis. Do not treat without formal dosimetric exception."
@@ -107,7 +107,7 @@ def calculate_lung_shunt_spect(
         rec = "Moderate shunt: Reduce activity by 20% to safeguard lung tissue."
         safe = True
     elif status == LSFStatus.HIGH:
-        rec = "High shunt: Reduce activity by 40% and verify lung dose is strictly under 30 Gy."
+        rec = "High shunt (SIR-Spheres resin tier): Reduce activity by 40% and verify lung dose <= 30 Gy (glass microspheres use <= 30 Gy lung dose limit directly)."
         safe = True
     else:
         rec = "Contraindicated: Shunt > 20% carries severe radiation pneumonitis risk."

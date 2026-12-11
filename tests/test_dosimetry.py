@@ -156,6 +156,37 @@ class TestPublishedWorkedExamples(unittest.TestCase):
         expected_reduced = 1.898 * 0.8  # ~1.518 GBq
         self.assertAlmostEqual(res_shunt.prescribed_activity_gbq, expected_reduced, delta=0.01)
 
+    def test_sir_spheres_lobar_bsa_uses_whole_liver_denominator(self):
+        # Lobar treatment: V_tumor = 200 cc, V_target = 800 cc, V_total_liver = 1600 cc
+        # Tumor involvement = 200 / 1600 = 12.5% (0.125)
+        # Unscaled activity = BSA - 0.2 + 0.125
+        # Scaled activity = unscaled * (800 / 1600) = unscaled * 0.5
+        res = plan_bsa_activity(
+            height_m=1.75,
+            weight_kg=70.0,
+            tumor_volume_cc=200.0,
+            target_volume_cc=800.0,
+            total_liver_volume_cc=1600.0,
+            lung_shunt_pct=0.0
+        )
+        self.assertAlmostEqual(res.tumor_involvement_pct, 12.5, delta=0.1)
+        self.assertAlmostEqual(res.target_scaling_fraction, 0.5, delta=0.01)
+        expected_unscaled = res.bsa_m2 - 0.2 + 0.125
+        self.assertAlmostEqual(res.unscaled_activity_gbq, expected_unscaled, delta=0.01)
+        self.assertAlmostEqual(res.prescribed_activity_gbq, expected_unscaled * 0.5, delta=0.01)
+
+    def test_partition_zero_shunt_has_no_lung_limit(self):
+        res = plan_partition_activity(
+            tumor_volume_cc=200.0,
+            target_volume_cc=1400.0,
+            tnr=4.0,
+            lung_shunt_pct=0.0,
+            normal_liver_dose_limit_gy=40.0,
+            desired_tumor_dose_gy=160.0
+        )
+        self.assertIsNone(res.activity_lung_limit_gbq)
+        self.assertEqual(res.recommended_doses.lung_dose_gy, 0.0)
+
     def test_therasphere_published_mird_example(self):
         # Reference: TheraSphere User Manual / Package Insert (Boston Scientific)
         # Target volume = 1000 cc, density = 1.05 g/cm3 -> Mass = 1.05 kg

@@ -49,16 +49,16 @@
                 </div>
                 <div>
                     <h1 class="text-sm sm:text-lg font-bold text-slate-900 leading-tight">Open Y-90 Dosimetry Suite</h1>
-                    <p class="text-[11px] sm:text-xs text-slate-500 hidden sm:block">Standardized Multi-Compartment Clinical Radioembolization Dosimetry</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500 hidden sm:block">Educational Multi-Compartment Radioembolization Dosimetry</p>
                 </div>
             </div>
             <div class="flex items-center space-x-2 sm:space-x-3">
                 <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span> Open-Source Engine Ready
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span> Educational Sandbox
                 </span>
                 <button onclick="switchTab('report')" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-md flex items-center space-x-1.5 transition flex-shrink-0">
                     <i data-lucide="file-text" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                    <span><span class="hidden sm:inline">Generate Clinical </span>Report</span>
+                    <span><span class="hidden sm:inline">Summary </span>Report</span>
                 </button>
             </div>
         </div>
@@ -90,11 +90,11 @@
             </button>
             <button onclick="switchTab('voxel')" id="tab-btn-voxel" class="tab-btn py-3 text-xs sm:text-sm text-slate-600 hover:text-slate-900 flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap flex-shrink-0">
                 <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
-                <span>Voxel LDM & DVH Explorer</span>
+                <span>Voxel LDM Demo (Phantom)</span>
             </button>
             <button onclick="switchTab('report')" id="tab-btn-report" class="tab-btn py-3 text-xs sm:text-sm text-slate-600 hover:text-slate-900 flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap flex-shrink-0">
                 <i data-lucide="printer" class="w-4 h-4"></i>
-                <span>Clinical Report</span>
+                <span>Summary Report</span>
             </button>
             <button onclick="switchTab('reference')" id="tab-btn-reference" class="tab-btn py-3 text-xs sm:text-sm text-slate-600 hover:text-slate-900 flex items-center space-x-1.5 sm:space-x-2 whitespace-nowrap flex-shrink-0">
                 <i data-lucide="book-open" class="w-4 h-4"></i>
@@ -165,6 +165,28 @@
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Lung Limiting Dose (Gy)</label>
                             <input id="pm-lung-limit" type="number" value="30" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none">
                         </div>
+                    </div>
+
+                    <div class="border-t border-slate-100 pt-3 space-y-3">
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Physical Assumptions</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tissue Density (g/cc)</label>
+                                <input id="pm-density" type="number" step="0.01" value="1.05" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lung Mass (kg)</label>
+                                <input id="pm-lung-mass" type="number" step="0.05" value="1.00" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Dose Constant</label>
+                                <select id="pm-constant" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                                    <option value="49.67">49.67 Gy·kg/GBq</option>
+                                    <option value="50.0">50.00 Gy·kg/GBq</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-400">Default 1.05 g/cc density &amp; 1.0 kg ICRP lung mass (CT lung mass varies ~0.6–1.2 kg). Partition uses 49.67 Gy·kg/GBq; MIRD uses 50.0 (~0.7% diff).</p>
                     </div>
 
                     <button onclick="calculatePartition()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium py-2.5 rounded-lg text-sm shadow transition flex items-center justify-center space-x-2">
@@ -252,7 +274,7 @@
                                     <tr>
                                         <td class="p-2.5 font-semibold text-slate-800">Lungs (Shunt)</td>
                                         <td class="p-2.5">-</td>
-                                        <td class="p-2.5">1.0000</td>
+                                        <td class="p-2.5" id="pm-tab-lung-mass">1.0000</td>
                                         <td class="p-2.5" id="pm-tab-lung-act">0.092</td>
                                         <td class="p-2.5 font-bold text-amber-700" id="pm-tab-lung-dose">4.6 Gy</td>
                                     </tr>
@@ -303,15 +325,27 @@
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Dose Constant</label>
                             <select id="mird-constant" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                                <option value="approx">50.0 Gy*kg/GBq (TheraSpheres)</option>
-                                <option value="exact">49.67 Gy*kg/GBq (Physical Exact)</option>
+                                <option value="approx">50.0 Gy·kg/GBq (TheraSphere Default)</option>
+                                <option value="exact">49.67 Gy·kg/GBq (Physical Exact)</option>
                             </select>
                         </div>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Tissue Density (g/cc)</label>
+                            <input id="mird-density" type="number" step="0.01" value="1.05" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Lung Mass (kg)</label>
+                            <input id="mird-lung-mass" type="number" step="0.05" value="1.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                        </div>
+                    </div>
+
                     <div class="math-box text-xs text-slate-700">
-                        Calculated Activity = [Dose_target &times; Mass_target] / [50 &times; (1 - LSF)]<br>
-                        Vial Activity = Calculated Activity / (1 - Waste%)
+                        Calculated Activity = [Dose_target &times; Mass_target] / [K &times; (1 - LSF)]<br>
+                        Vial Activity = Calculated Activity / (1 - Waste%)<br>
+                        <span class="text-[10px] not-italic text-slate-500">K = 50.0 (TheraSphere nominal) or 49.67 Gy&middot;kg/GBq (exact, ~0.7% diff).</span>
                     </div>
 
                     <button onclick="calculateMIRD()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium py-2.5 rounded-lg text-sm shadow transition flex items-center justify-center space-x-2">
@@ -344,11 +378,12 @@
                     </div>
 
                     <div class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
-                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Clinical Guidance & TheraSpheres Notes</h3>
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Reference Guidance &amp; Assumptions</h3>
                         <ul class="text-xs text-slate-600 space-y-2 list-disc pl-4">
-                            <li><strong>Target Mass:</strong> Liver tissue density is assumed at 1.05 g/cm³. Target Mass = (Volume × 1.05) / 1000 kg.</li>
-                            <li><strong>Lung Safety:</strong> Absorbed lung dose must not exceed 30 Gy for a single infusion or 50 Gy cumulative lifetime dose.</li>
-                            <li><strong>Sequential Lobar Infusion:</strong> For bi-lobar disease, calculate separate prescriptions per lobe separated by 4 to 6 weeks.</li>
+                            <li><strong>Target Mass &amp; Density:</strong> Default liver tissue density is 1.05 g/cm³ (literature range 1.03–1.06). Target Mass = (Volume × Density) / 1000 kg.</li>
+                            <li><strong>Lung Mass:</strong> Default 1.0 kg (ICRP reference); actual lung mass varies (~0.6–1.2 kg) and guidelines recommend CT-based lung mass when available.</li>
+                            <li><strong>Lung Safety:</strong> Absorbed lung dose must be &le; 30 Gy for a single infusion or &le; 50 Gy cumulative lifetime dose.</li>
+                            <li><strong>Dose Constant:</strong> TheraSphere uses 50.0 Gy·kg/GBq by default; Partition/LDM use 49.67 Gy·kg/GBq (~0.7% difference).</li>
                         </ul>
                     </div>
                 </div>
@@ -403,8 +438,8 @@
                     </div>
 
                     <div class="math-box text-xs text-slate-700">
-                        BSA = 0.20247 &times; (Height<sup>0.725</sup>) &times; (Weight<sup>0.425</sup>)<br>
-                        Activity = [BSA - 0.2 + (V_tumor / V_target)] &times; (V_target / V_liver)
+                        BSA = 0.20247 &times; Height(m)<sup>0.725</sup> &times; Weight(kg)<sup>0.425</sup> <span class="text-[10px] not-italic text-slate-500">(= 0.007184 &times; H(cm)<sup>0.725</sup> &times; W<sup>0.425</sup>)</span><br>
+                        Activity = [BSA - 0.2 + (V_tumor / V_liver)] &times; (V_target / V_liver)
                     </div>
 
                     <button onclick="calculateBSA()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium py-2.5 rounded-lg text-sm shadow transition flex items-center justify-center space-x-2">
@@ -536,19 +571,20 @@
                     </div>
 
                     <div class="bg-white p-4 sm:p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
-                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Clinical Guidance Protocol (EANM/CIRSE)</h3>
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Resin Microsphere (SIR-Spheres) LSF Reduction Tiers</h3>
+                        <p class="text-[11px] text-slate-500">These percentage reduction tiers come from the SIR-Spheres (resin) package insert. Glass microspheres (TheraSphere) use a lung absorbed dose limit (&le; 30 Gy single session, &le; 50 Gy cumulative) rather than fixed LSF% tiers.</p>
                         <div class="space-y-2 text-xs">
                             <div class="p-2.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200">
-                                <strong>LSF &lt; 10%:</strong> Normal range. Proceed with planned activity.
+                                <strong>LSF &lt; 10%:</strong> Normal range. Proceed with planned activity (0% reduction).
                             </div>
                             <div class="p-2.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200">
                                 <strong>LSF 10% – 15%:</strong> Moderate shunting. Reduce activity by 20%.
                             </div>
                             <div class="p-2.5 rounded-lg bg-orange-50 text-orange-900 border border-orange-200">
-                                <strong>LSF 15% – 20%:</strong> High shunting. Reduce activity by 40% and ensure lung dose &lt; 30 Gy.
+                                <strong>LSF 15% – 20%:</strong> High shunting. Reduce activity by 40% and verify lung dose &le; 30 Gy.
                             </div>
                             <div class="p-2.5 rounded-lg bg-rose-50 text-rose-900 border border-rose-200">
-                                <strong>LSF &gt; 20%:</strong> Contraindicated. High risk of fatal radiation pneumonitis.
+                                <strong>LSF &gt; 20%:</strong> Contraindicated per resin monograph (high risk of radiation pneumonitis).
                             </div>
                         </div>
                     </div>
@@ -565,9 +601,9 @@
                     <div class="border-b border-slate-100 pb-3">
                         <h2 class="text-base font-bold text-slate-900 flex items-center space-x-2">
                             <i data-lucide="bar-chart-2" class="w-4 h-4 text-sky-600"></i>
-                            <span>Voxel LDM Dosimetry</span>
+                            <span>Voxel LDM Demo (Synthetic Phantom)</span>
                         </h2>
-                        <p class="text-xs text-slate-500">Local Deposition Model & Dose-Volume Histograms (DVH).</p>
+                        <p class="text-xs text-slate-500">Educational demonstration using a synthetic 3D spherical phantom (does not load DICOM or SPECT/CT images).</p>
                     </div>
 
                     <div>
@@ -645,8 +681,8 @@
             <div class="max-w-4xl mx-auto space-y-4 sm:space-y-6">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Clinical Structured Treatment Report</h2>
-                        <p class="text-xs text-slate-500">Standard Post-Treatment Clinical Report format (DICOM SR / Printable HTML).</p>
+                        <h2 class="text-base font-bold text-slate-900">Educational Dosimetry Summary Report (Demo)</h2>
+                        <p class="text-xs text-slate-500">Illustrative post-treatment summary format (Printable HTML; not for clinical use).</p>
                     </div>
                     <div class="flex w-full sm:w-auto space-x-2 sm:space-x-3">
                         <button onclick="downloadReportHTML()" class="flex-1 sm:flex-none justify-center bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 sm:px-4 py-2 rounded-lg transition flex items-center space-x-1.5">
@@ -679,36 +715,36 @@
                 <!-- Partition Model -->
                 <div class="space-y-3 border-t border-slate-100 pt-5">
                     <h3 class="text-base font-bold text-sky-800">1. Partition Multi-Compartment Model</h3>
-                    <p class="text-xs text-slate-600">The Partition Model accounts for differential microsphere trapping in hypervascular tumors versus normal liver parenchyma and lungs.</p>
+                    <p class="text-xs text-slate-600">The Partition Model accounts for differential microsphere trapping in hypervascular tumors versus normal liver parenchyma and lungs. With Activity in <strong>GBq</strong> and Mass in <strong>kg</strong>, the Y-90 dose constant is <strong>49.67 Gy&middot;kg/GBq</strong> (or 49,670 Gy&middot;g/GBq when Mass is in grams).</p>
                     <div class="bg-slate-50 p-3 sm:p-4 rounded-lg font-mono text-xs text-slate-800 space-y-2 border border-slate-200 overflow-x-auto">
                         <div><strong>Tumor Involvement (%):</strong> TI = [ Volume_tumor / (Volume_tumor + Volume_normal) ] &times; 100</div>
                         <div><strong>Tumor-to-Normal Ratio:</strong> TNR = ( TotalCounts_tumor / Mass_tumor ) / ( TotalCounts_normal / Mass_normal )</div>
-                        <div><strong>Absorbed Dose:</strong> Dose_tissue = ( 49,670 &times; Activity_tissue ) / Mass_tissue [Gy]</div>
-                        <div><strong>Activity based on Normal Liver Limit (D_NL):</strong> Activity = [ D_NL &times; ( TNR &times; Mass_tumor + Mass_normal ) ] / [ 49,670 &times; ( 1 - LSF ) ]</div>
-                        <div><strong>Activity based on Desired Tumor Dose (D_T):</strong> Activity = [ D_T &times; ( TNR &times; Mass_tumor + Mass_normal ) ] / [ 49,670 &times; TNR &times; ( 1 - LSF ) ]</div>
-                        <div><strong>Activity based on Lung Limit (D_L):</strong> Activity = [ D_L &times; Mass_lung ] / [ 49,670 &times; LSF ]</div>
+                        <div><strong>Absorbed Dose (Gy):</strong> Dose_tissue [Gy] = ( 49.67 &times; Activity_tissue [GBq] ) / Mass_tissue [kg]</div>
+                        <div><strong>Activity based on Normal Liver Limit (D_NL):</strong> Activity [GBq] = [ D_NL &times; ( TNR &times; Mass_tumor + Mass_normal ) ] / [ 49.67 &times; ( 1 - LSF ) ]</div>
+                        <div><strong>Activity based on Desired Tumor Dose (D_T):</strong> Activity [GBq] = [ D_T &times; ( TNR &times; Mass_tumor + Mass_normal ) ] / [ 49.67 &times; TNR &times; ( 1 - LSF ) ]</div>
+                        <div><strong>Activity based on Lung Limit (D_L, if LSF &gt; 0):</strong> Activity [GBq] = [ D_L &times; Mass_lung ] / [ 49.67 &times; LSF ]</div>
                     </div>
                 </div>
 
                 <!-- MIRD Model -->
                 <div class="space-y-3 border-t border-slate-100 pt-5">
-                    <h3 class="text-base font-bold text-indigo-800">2. MIRD Single-Compartment Model (TheraSpheres)</h3>
-                    <p class="text-xs text-slate-600">Assumes uniform spatial distribution of microspheres throughout the targeted anatomical volume.</p>
+                    <h3 class="text-base font-bold text-indigo-800">2. MIRD Single-Compartment Model (TheraSphere / Glass)</h3>
+                    <p class="text-xs text-slate-600">Assumes uniform spatial distribution of microspheres throughout the targeted anatomical volume. Uses <strong>50.0 Gy&middot;kg/GBq</strong> by default per the TheraSphere package insert (~0.7% higher denominator than the exact physical 49.67 Gy&middot;kg/GBq used in Partition/LDM).</p>
                     <div class="bg-slate-50 p-3 sm:p-4 rounded-lg font-mono text-xs text-slate-800 space-y-2 border border-slate-200 overflow-x-auto">
-                        <div><strong>Target Mass (kg):</strong> Mass_target = Volume_target &times; 1.05 / 1000</div>
-                        <div><strong>Calculated Activity (GBq):</strong> Activity = ( Dose_target &times; Mass_target ) / [ 50 &times; ( 1 - LSF ) ]</div>
-                        <div><strong>Absorbed Lung Dose (Gy):</strong> Dose_lung = Activity &times; LSF &times; 50 / Mass_lung</div>
+                        <div><strong>Target Mass (kg):</strong> Mass_target [kg] = Volume_target [cc] &times; Density [g/cc] / 1000 &nbsp;(default Density = 1.05 g/cc)</div>
+                        <div><strong>Calculated Activity (GBq):</strong> Activity = ( Dose_target &times; Mass_target ) / [ K &times; ( 1 - LSF ) ] &nbsp;(K = 50.0 or 49.67)</div>
+                        <div><strong>Absorbed Lung Dose (Gy):</strong> Dose_lung = Activity &times; LSF &times; K / Mass_lung &nbsp;(default Mass_lung = 1.0 kg)</div>
                     </div>
                 </div>
 
                 <!-- BSA Model -->
                 <div class="space-y-3 border-t border-slate-100 pt-5">
-                    <h3 class="text-base font-bold text-emerald-800">3. BSA Model (SIR-Spheres)</h3>
-                    <p class="text-xs text-slate-600">Empirical relationship matching patient body habitus to safe liver dose tolerance.</p>
+                    <h3 class="text-base font-bold text-emerald-800">3. BSA Model (SIR-Spheres / Resin)</h3>
+                    <p class="text-xs text-slate-600">Empirical relationship matching patient body habitus to liver tumor involvement. Note: the meter-based Du Bois coefficient <code>0.20247</code> equals the classic centimeter coefficient <code>0.007184</code> since 0.007184 &times; 100<sup>0.725</sup> = 0.20247.</p>
                     <div class="bg-slate-50 p-3 sm:p-4 rounded-lg font-mono text-xs text-slate-800 space-y-2 border border-slate-200 overflow-x-auto">
-                        <div><strong>Body Surface Area:</strong> BSA [m²] = 0.20247 &times; ( Height [m] ^ 0.725 ) &times; ( Weight [kg] ^ 0.425 )</div>
-                        <div><strong>Target Activity (GBq):</strong> Activity = [ BSA - 0.2 + ( Volume_tumor / Volume_target ) ] &times; ( Volume_target / Volume_liver )</div>
-                        <div><strong>LSF Reduction:</strong> LSF &lt; 10% (0%), 10-15% (20% reduction), 15-20% (40% reduction), &gt;20% (Contraindicated).</div>
+                        <div><strong>Body Surface Area:</strong> BSA [m²] = 0.20247 &times; Height [m]<sup>0.725</sup> &times; Weight [kg]<sup>0.425</sup> = 0.007184 &times; Height [cm]<sup>0.725</sup> &times; Weight [kg]<sup>0.425</sup></div>
+                        <div><strong>Target Activity (GBq):</strong> Activity = [ BSA - 0.2 + ( Volume_tumor / Volume_total_liver ) ] &times; ( Volume_target / Volume_total_liver )</div>
+                        <div><strong>Resin LSF Reduction Tiers:</strong> LSF &lt; 10% (0%), 10–15% (20% reduction), 15–20% (40% reduction), &gt;20% (Contraindicated).</div>
                     </div>
                 </div>
 
@@ -741,6 +777,18 @@
                         <li><strong>Du Bois D, Du Bois EF.</strong> <em>A formula to estimate the approximate surface area if height and weight be known.</em> Arch Intern Med. 1916;17(6):863-871.</li>
                     </ol>
                 </div>
+
+                <!-- Model Simplifications & Scope -->
+                <div class="space-y-3 border-t border-slate-100 pt-5">
+                    <h3 class="text-base font-bold text-slate-800">6. Model Simplifications, Scope &amp; Limitations</h3>
+                    <ul class="list-disc list-inside text-xs text-slate-600 space-y-1.5 leading-relaxed">
+                        <li><strong>Reference Lung Mass (1.0 kg):</strong> Default lung mass is 1.0 kg (ICRP reference); actual lung mass ranges roughly 0.6–1.2 kg, so CT-based lung mass should be entered when available.</li>
+                        <li><strong>Tissue Density (1.05 g/cc):</strong> Default density for both liver and tumor is 1.05 g/cc (literature range 1.03–1.06 g/cc) and can be adjusted in the Partition and MIRD inputs.</li>
+                        <li><strong>Tumor Dose Reference Threshold (100 Gy):</strong> Any 100 Gy threshold flag in demo reports is an illustrative resin reference; required target doses vary by tumor histology and microsphere type (e.g., higher for glass microspheres in HCC).</li>
+                        <li><strong>Synthetic Voxel LDM Demo:</strong> The Voxel LDM tab simulates a 3D spherical phantom and cannot load patient DICOM or SPECT/CT datasets.</li>
+                        <li><strong>Verification Scope:</strong> Calculations are verified with automated unit tests against published textbook/monograph worked examples, not benchmarked against commercial treatment planning systems or clinical patient cohorts.</li>
+                    </ul>
+                </div>
             </div>
         </section>
 
@@ -748,7 +796,7 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
-        Open Y-90 Dosimetry Suite | Open-Source Theranostics Project | Standardized Clinical Dosimetry Engine
+        Open Y-90 Dosimetry Suite | Research &amp; Educational Toolkit | Not Validated for Clinical Use
     </footer>
 
     <!-- Client-side Logic & Chart Setup -->
@@ -819,19 +867,20 @@
             const desired_tumor_dose_gy = payload.desired_tumor_dose_gy;
             const normal_liver_dose_limit_gy = payload.normal_liver_dose_limit_gy;
             const lung_dose_limit_gy = payload.lung_dose_limit_gy || 30.0;
+            const density = payload.density_g_per_cc || 1.05;
+            const lung_mass_kg = payload.lung_mass_kg || 1.0;
+            const DOSE_CONST = payload.dose_constant || 49.67;
 
             const normal_volume_cc = Math.max(0, target_volume_cc - tumor_volume_cc);
-            const tumor_mass_kg = (tumor_volume_cc * 1.05) / 1000.0;
-            const normal_mass_kg = (normal_volume_cc * 1.05) / 1000.0;
-            const lung_mass_kg = 1.0;
-            const DOSE_CONST = 49.67;
+            const tumor_mass_kg = (tumor_volume_cc * density) / 1000.0;
+            const normal_mass_kg = (normal_volume_cc * density) / 1000.0;
 
             const denominator = (tnr * tumor_mass_kg) + normal_mass_kg;
             const act_nl_limit = (normal_liver_dose_limit_gy * denominator) / (DOSE_CONST * (1.0 - lsf));
             const act_tumor_target = (desired_tumor_dose_gy * denominator) / (DOSE_CONST * tnr * (1.0 - lsf));
-            const act_lung_limit = lsf > 0 ? (lung_dose_limit_gy * lung_mass_kg) / (DOSE_CONST * lsf) : 999.0;
+            const act_lung_limit = lsf > 0 ? (lung_dose_limit_gy * lung_mass_kg) / (DOSE_CONST * lsf) : null;
 
-            const max_safe_act = Math.min(act_nl_limit, act_lung_limit);
+            const max_safe_act = act_lung_limit !== null ? Math.min(act_nl_limit, act_lung_limit) : act_nl_limit;
             const recommended_act = Math.min(act_tumor_target, max_safe_act);
 
             const act_liver = recommended_act * (1.0 - lsf);
@@ -848,6 +897,8 @@
                 normal_liver_volume_cc: normal_volume_cc,
                 tumor_mass_kg: tumor_mass_kg,
                 normal_liver_mass_kg: normal_mass_kg,
+                lung_mass_kg: lung_mass_kg,
+                activity_lung_limit_gbq: act_lung_limit,
                 recommended_activity_gbq: recommended_act,
                 recommended_activity_mbq: recommended_act * 1000.0,
                 recommended_doses: {
@@ -863,12 +914,14 @@
 
         function clientCalculateMIRD(payload) {
             const dose_constant = payload.exact_constant ? 49.67 : 50.0;
-            const target_mass_kg = (payload.target_volume_cc * 1.05) / 1000.0;
+            const density = payload.tissue_density_g_per_cc || 1.05;
+            const lung_mass_kg = payload.lung_mass_kg || 1.0;
+            const target_mass_kg = (payload.target_volume_cc * density) / 1000.0;
             const lsf_fraction = payload.lung_shunt_pct / 100.0;
             const calculated_act = (payload.desired_dose_gy * target_mass_kg) / (dose_constant * (1.0 - lsf_fraction));
             const waste_fraction = (payload.residual_waste_pct || 0.0) / 100.0;
             const vial_act = waste_fraction > 0 ? calculated_act / (1.0 - waste_fraction) : calculated_act;
-            const lung_dose = (calculated_act * lsf_fraction * dose_constant) / 1.0;
+            const lung_dose = (calculated_act * lsf_fraction * dose_constant) / lung_mass_kg;
 
             return {
                 calculated_activity_gbq: calculated_act,
@@ -882,9 +935,9 @@
             const height_m = payload.height_m;
             const weight_kg = payload.weight_kg;
             const bsa = 0.20247 * Math.pow(height_m, 0.725) * Math.pow(weight_kg, 0.425);
-            const ti = (payload.tumor_volume_cc / payload.target_volume_cc) * 100.0;
-            const unscaled_act = Math.max(0, bsa - 0.2 + (payload.tumor_volume_cc / payload.target_volume_cc));
             const liver_vol = payload.total_liver_volume_cc || payload.target_volume_cc;
+            const ti = (payload.tumor_volume_cc / liver_vol) * 100.0;
+            const unscaled_act = Math.max(0, bsa - 0.2 + (payload.tumor_volume_cc / liver_vol));
             const scaling = Math.min(1.0, payload.target_volume_cc / liver_vol);
             const calculated_act = unscaled_act * scaling;
 
@@ -1040,8 +1093,8 @@
             <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; max-width: 800px; margin: 0 auto; line-height: 1.5;">
                 <div style="border-bottom: 3px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px;">
                     <div>
-                        <h1 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0; line-height: 1.3;">Y-90 Radioembolization (SIRT / TARE) Clinical Dosimetry Report</h1>
-                        <p style="font-size: 11px; color: #64748b; margin: 4px 0 0 0;">Open Y-90 Dosimetry Suite | Standardized Clinical Reporting</p>
+                        <h1 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0; line-height: 1.3;">Y-90 Radioembolization Educational Dosimetry Summary</h1>
+                        <p style="font-size: 11px; color: #64748b; margin: 4px 0 0 0;">Open Y-90 Dosimetry Suite | Research &amp; Educational Simulation (Demo)</p>
                     </div>
                     <div style="text-align: right; font-size: 11px; color: #64748b; min-width: 150px;">
                         <div><strong>Report Date:</strong> ${today}</div>
@@ -1068,7 +1121,7 @@
                             <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 6px; color: #64748b;">Lung Shunt Fraction</td><td style="padding: 6px; font-weight: 600;">5.0% (Safe, &lt; 10%)</td></tr>
                             <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 6px; color: #64748b;">Tumor Absorbed Dose</td><td style="padding: 6px; font-weight: 600; color: #0284c7;">140.0 Gy</td></tr>
                             <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 6px; color: #64748b;">Normal Liver Absorbed Dose</td><td style="padding: 6px; font-weight: 600; color: #16a34a;">40.0 Gy (&le; 45 Gy Limit)</td></tr>
-                            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 6px; color: #64748b;">Estimated Lung Absorbed Dose</td><td style="padding: 6px; font-weight: 600; color: #d97706;">4.6 Gy (&lt; 30 Gy Limit)</td></tr>
+                            <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 6px; color: #64748b;">Estimated Lung Absorbed Dose</td><td style="padding: 6px; font-weight: 600; color: #d97706;">4.6 Gy (&le; 30 Gy Limit)</td></tr>
                         </table>
                     </div>
                 </div>
@@ -1093,7 +1146,10 @@
                 lung_shunt_pct: parseFloat(document.getElementById('pm-lsf').value),
                 desired_tumor_dose_gy: parseFloat(document.getElementById('pm-desired-tumor-dose').value),
                 normal_liver_dose_limit_gy: parseFloat(document.getElementById('pm-normal-liver-limit').value),
-                lung_dose_limit_gy: parseFloat(document.getElementById('pm-lung-limit').value)
+                lung_dose_limit_gy: parseFloat(document.getElementById('pm-lung-limit').value),
+                density_g_per_cc: parseFloat(document.getElementById('pm-density').value) || 1.05,
+                lung_mass_kg: parseFloat(document.getElementById('pm-lung-mass').value) || 1.0,
+                dose_constant: parseFloat(document.getElementById('pm-constant').value) || 49.67
             };
 
             const data = await callApiOrFallback('/api/partition', payload, clientCalculatePartition);
@@ -1116,6 +1172,7 @@
             document.getElementById('pm-tab-normal-act').innerText = data.recommended_doses.normal_liver_activity_gbq.toFixed(3);
             document.getElementById('pm-tab-normal-dose').innerText = data.recommended_doses.normal_liver_dose_gy.toFixed(1) + ' Gy';
 
+            document.getElementById('pm-tab-lung-mass').innerText = payload.lung_mass_kg.toFixed(4);
             document.getElementById('pm-tab-lung-act').innerText = data.recommended_doses.lung_activity_gbq.toFixed(3);
             document.getElementById('pm-tab-lung-dose').innerText = data.recommended_doses.lung_dose_gy.toFixed(1) + ' Gy';
 
@@ -1171,6 +1228,8 @@
                 target_volume_cc: parseFloat(document.getElementById('mird-vol').value),
                 lung_shunt_pct: parseFloat(document.getElementById('mird-lsf').value),
                 residual_waste_pct: parseFloat(document.getElementById('mird-waste').value),
+                tissue_density_g_per_cc: parseFloat(document.getElementById('mird-density').value) || 1.05,
+                lung_mass_kg: parseFloat(document.getElementById('mird-lung-mass').value) || 1.0,
                 exact_constant: document.getElementById('mird-constant').value === 'exact'
             };
             const data = await callApiOrFallback('/api/mird', payload, clientCalculateMIRD);

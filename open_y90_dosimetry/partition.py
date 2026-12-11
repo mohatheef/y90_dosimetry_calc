@@ -41,7 +41,7 @@ class PartitionResult:
 
     # Threshold-based calculated activities
     activity_normal_liver_limit_gbq: float
-    activity_lung_limit_gbq: float
+    activity_lung_limit_gbq: Optional[float]
     activity_desired_tumor_dose_gbq: float
 
     # Recommended safe prescription
@@ -81,7 +81,8 @@ def evaluate_partition_doses(
     normal_liver_mass_kg: float,
     tnr: float,
     lung_shunt_pct: float,
-    lung_mass_kg: float = DEFAULT_LUNG_MASS_KG
+    lung_mass_kg: float = DEFAULT_LUNG_MASS_KG,
+    dose_constant: float = DOSE_CONSTANT_GY_KG_PER_GBQ
 ) -> PartitionDoseProfile:
     """
     Given a known activity and compartment parameters, compute absorbed doses:
@@ -89,7 +90,7 @@ def evaluate_partition_doses(
       Activity_normal = Activity * (1 - LSF) * Mass_normal / Denominator
       Activity_tumor  = Activity * (1 - LSF) * TNR * Mass_tumor / Denominator
       Activity_lung   = Activity * LSF
-      Dose_tissue = (49.67 * Activity_tissue) / Mass_tissue
+      Dose_tissue = (dose_constant * Activity_tissue) / Mass_tissue
     """
     lsf = lung_shunt_pct / 100.0
     denominator = (tnr * tumor_mass_kg) + normal_liver_mass_kg
@@ -101,9 +102,9 @@ def evaluate_partition_doses(
     act_tumor = (act_liver * tnr * tumor_mass_kg) / denominator
     act_lung = activity_gbq * lsf
 
-    dose_normal = (DOSE_CONSTANT_GY_KG_PER_GBQ * act_normal) / normal_liver_mass_kg
-    dose_tumor = (DOSE_CONSTANT_GY_KG_PER_GBQ * act_tumor) / tumor_mass_kg
-    dose_lung = (DOSE_CONSTANT_GY_KG_PER_GBQ * act_lung) / lung_mass_kg
+    dose_normal = (dose_constant * act_normal) / normal_liver_mass_kg
+    dose_tumor = (dose_constant * act_tumor) / tumor_mass_kg
+    dose_lung = (dose_constant * act_lung) / lung_mass_kg
 
     return PartitionDoseProfile(
         activity_gbq=round(activity_gbq, 3),
@@ -126,7 +127,8 @@ def plan_partition_activity(
     lung_dose_limit_gy: float = MAX_LUNG_DOSE_SINGLE_SESSION_GY,
     density_tumor_g_per_cc: float = DEFAULT_TUMOR_DENSITY_G_PER_CC,
     density_normal_g_per_cc: float = DEFAULT_LIVER_DENSITY_G_PER_CC,
-    lung_mass_kg: float = DEFAULT_LUNG_MASS_KG
+    lung_mass_kg: float = DEFAULT_LUNG_MASS_KG,
+    dose_constant: float = DOSE_CONSTANT_GY_KG_PER_GBQ
 ) -> PartitionResult:
     """
     Calculate planned Y-90 activity using the Partition Model (Multi-Compartment Dosimetry).
@@ -167,19 +169,20 @@ def plan_partition_activity(
     denominator = (tnr * tumor_mass_kg) + normal_mass_kg
 
     # 1. Activity based on Normal Liver Limiting Dose
-    act_nl_limit = (normal_liver_dose_limit_gy * denominator) / (DOSE_CONSTANT_GY_KG_PER_GBQ * (1.0 - lsf))
+    act_nl_limit = (normal_liver_dose_limit_gy * denominator) / (dose_constant * (1.0 - lsf))
 
     # 2. Activity based on Desired Tumor Dose
-    act_tumor_target = (desired_tumor_dose_gy * denominator) / (DOSE_CONSTANT_GY_KG_PER_GBQ * tnr * (1.0 - lsf))
+    act_tumor_target = (desired_tumor_dose_gy * denominator) / (dose_constant * tnr * (1.0 - lsf))
 
     # 3. Activity based on Lung Limiting Dose
     if lsf > 0:
-        act_lung_limit = (lung_dose_limit_gy * lung_mass_kg) / (DOSE_CONSTANT_GY_KG_PER_GBQ * lsf)
+        act_lung_limit: Optional[float] = (lung_dose_limit_gy * lung_mass_kg) / (dose_constant * lsf)
+        max_safe_activity = min(act_nl_limit, act_lung_limit)
     else:
-        act_lung_limit = 999.0  # Infinite if 0 shunt
+        act_lung_limit = None
+        max_safe_activity = act_nl_limit
 
     # Prescribed Activity is constrained by the safest upper threshold
-    max_safe_activity = min(act_nl_limit, act_lung_limit)
     recommended_activity = min(act_tumor_target, max_safe_activity)
 
     if act_tumor_target > max_safe_activity:
@@ -195,7 +198,8 @@ def plan_partition_activity(
         normal_liver_mass_kg=normal_mass_kg,
         tnr=tnr,
         lung_shunt_pct=lung_shunt_pct,
-        lung_mass_kg=lung_mass_kg
+        lung_mass_kg=lung_mass_kg,
+        dose_constant=dose_constant
     )
 
     nl_safe = doses.normal_liver_dose_gy <= normal_liver_dose_limit_gy + 0.1
@@ -203,7 +207,10 @@ def plan_partition_activity(
     tumor_therapeutic = doses.tumor_dose_gy >= 100.0
 
     if not tumor_therapeutic:
-        notes.append(f"Notice: Resulting tumor dose ({doses.tumor_dose_gy:.1f} Gy) is below 100 Gy (subtherapeutic threshold).")
+        notes.append(
+            f"Notice: Resulting tumor dose ({doses.tumor_dose_gy:.1f} Gy) is below 100 Gy "
+            "(illustrative resin reference threshold; target doses vary by tumor histology and microsphere type)."
+        )
 
     return PartitionResult(
         tumor_volume_cc=round(tumor_volume_cc, 1),
@@ -215,7 +222,7 @@ def plan_partition_activity(
         tnr=round(tnr, 2),
         lung_shunt_pct=round(lung_shunt_pct, 2),
         activity_normal_liver_limit_gbq=round(act_nl_limit, 3),
-        activity_lung_limit_gbq=round(act_lung_limit, 3),
+        activity_lung_limit_gbq=round(act_lung_limit, 3) if act_lung_limit is not None else None,
         activity_desired_tumor_dose_gbq=round(act_tumor_target, 3),
         recommended_activity_gbq=round(recommended_activity, 3),
         recommended_activity_mbq=round(recommended_activity * 1000.0, 1),

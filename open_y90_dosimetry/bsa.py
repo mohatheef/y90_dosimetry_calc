@@ -91,10 +91,11 @@ def plan_bsa_activity(
     """
     Calculate planned Y-90 activity using the SIR-Spheres BSA empirical model.
 
-    Equations (Standard Clinical Formulation):
-      BSA = 0.20247 * (Height ^ 0.725) * (Weight ^ 0.425)
-      Tumor Involvement [%] = (Volume_tumor / Volume_target) * 100
-      Calculated Activity [GBq] = [BSA - 0.2 + (Volume_tumor / Volume_target)] * (Volume_target / Volume_liver)
+    Equations (SIR-Spheres Package Insert Formulation):
+      BSA = 0.20247 * (Height [m] ^ 0.725) * (Weight [kg] ^ 0.425)
+          = 0.007184 * (Height [cm] ^ 0.725) * (Weight [kg] ^ 0.425)
+      Tumor Involvement [%] = (Volume_tumor / Volume_total_liver) * 100
+      Calculated Activity [GBq] = [BSA - 0.2 + (Volume_tumor / Volume_total_liver)] * (Volume_target / Volume_total_liver)
       Prescribed Activity [GBq] = Calculated Activity * (1 - LSF_Reduction_Pct / 100)
     """
     notes = []
@@ -107,12 +108,13 @@ def plan_bsa_activity(
         raise ValueError("Target volume must be greater than 0.")
     if tumor_volume_cc < 0:
         raise ValueError("Tumor volume cannot be negative.")
-    if tumor_volume_cc > target_volume_cc:
-        notes.append("Warning: Tumor volume exceeds target volume; capped tumor volume to target volume.")
-        tumor_volume_cc = target_volume_cc
 
     if total_liver_volume_cc is None or total_liver_volume_cc <= 0:
         total_liver_volume_cc = target_volume_cc
+
+    if tumor_volume_cc > total_liver_volume_cc:
+        notes.append("Warning: Tumor volume exceeds total liver volume; capped tumor volume to total liver volume.")
+        tumor_volume_cc = total_liver_volume_cc
 
     # Calculate BSA
     if formula.lower() == "mosteller":
@@ -120,11 +122,11 @@ def plan_bsa_activity(
     else:
         bsa = calculate_bsa_dubois(height_m, weight_kg)
 
-    # Tumor involvement
-    tumor_involvement = (tumor_volume_cc / target_volume_cc) * 100.0
+    # Tumor involvement (% of total liver volume per SIR-Spheres monograph)
+    tumor_involvement = (tumor_volume_cc / total_liver_volume_cc) * 100.0
 
-    # Unscaled activity: [BSA - 0.2 + (V_tumor / V_target)]
-    unscaled_activity = bsa - 0.2 + (tumor_volume_cc / target_volume_cc)
+    # Unscaled whole-liver activity: [BSA - 0.2 + (V_tumor / V_total_liver)]
+    unscaled_activity = bsa - 0.2 + (tumor_volume_cc / total_liver_volume_cc)
     if unscaled_activity < 0:
         unscaled_activity = 0.0
         notes.append("Warning: Calculated unscaled activity is negative; clamped to 0 GBq.")

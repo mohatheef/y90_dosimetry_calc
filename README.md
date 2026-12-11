@@ -74,15 +74,15 @@ $$A_{\text{vial}} = \frac{A_{\text{calculated}}}{1 - (\text{Waste\%} / 100)}$$
 ---
 
 ### 3. BSA Model (Resin Microspheres)
-$$\text{BSA} [\text{m}^2] = 0.20247 \times (\text{Height [m]})^{0.725} \times (\text{Weight [kg]})^{0.425}$$
+$$\text{BSA} [\text{m}^2] = 0.20247 \times (\text{Height [m]})^{0.725} \times (\text{Weight [kg]})^{0.425} = 0.007184 \times (\text{Height [cm]})^{0.725} \times (\text{Weight [kg]})^{0.425}$$
 
-$$A_{\text{target}} [\text{GBq}] = \left[\text{BSA} - 0.2 + \frac{V_{\text{tumor}}}{V_{\text{target}}}\right] \times \frac{V_{\text{target}}}{V_{\text{liver}}}$$
+$$A_{\text{target}} [\text{GBq}] = \left[\text{BSA} - 0.2 + \frac{V_{\text{tumor}}}{V_{\text{total liver}}}\right] \times \frac{V_{\text{target}}}{V_{\text{total liver}}}$$
 
-**Lung Shunt Activity Adjustment:**
+**Resin Microsphere (SIR-Spheres) Lung Shunt Activity Adjustment:**
 - $\text{LSF} < 10\%$: 0% reduction
 - $10\% \le \text{LSF} < 15\%$: 20% activity reduction
 - $15\% \le \text{LSF} \le 20\%$: 40% activity reduction
-- $\text{LSF} > 20\%$: Contraindicated per manufacturer product monograph
+- $\text{LSF} > 20\%$: Contraindicated per resin product monograph *(Note: Glass microspheres use a lung absorbed dose limit $\le 30\text{ Gy}$ single-session / $\le 50\text{ Gy}$ cumulative rather than fixed LSF% tiers.)*
 
 ---
 
@@ -103,7 +103,7 @@ You can use the interactive dosimetry suite directly in your browser with **no i
 
 * **100% Free & Permanent**: Deployed via GitHub Pages from the `docs/` directory.
 * **Privacy-First (Zero Data Transfer)**: All clinical dosimetry models (Partition, MIRD, BSA, LSF, and Voxel LDM) execute entirely inside your local browser via client-side JavaScript. No patient parameters or imaging metrics ever leave in machine.
-* **Dual Engine Architecture**: Automatically connects to the local Python REST backend when running locally, or falls back to the high-precision in-browser engine when served statically.
+* **Dual Engine Architecture**: Automatically connects to the local Python REST backend when running locally, or falls back to the client-side calculation engine when served statically.
 
 ---
 
@@ -204,9 +204,9 @@ The radioembolization physics and mathematical models implemented in the **Open 
   * Delivery residual waste percentage correctly scales net injected activity to vial-order activity: $A_{\text{vial}} = A_{\text{calculated}} / (1 - \text{Waste\%})$.
 
 ### 3. BSA Model (Resin Microspheres / SIR-Spheres)
-* **Mathematical Foundation:** Implements the Du Bois body surface area and tumor-involvement scaling:
+* **Mathematical Foundation:** Implements the Du Bois body surface area (meter-equivalent form; $0.20247 = 0.007184 \times 100^{0.725}$) and whole-liver tumor-involvement scaling:
   $$\text{BSA} = 0.20247 \times \text{Height (m)}^{0.725} \times \text{Weight (kg)}^{0.425}$$
-  $$\text{Activity (GBq)} = \left( \text{BSA} - 0.2 + \frac{V_{\text{tumor}}}{V_{\text{target}}} \right) \times \left(\frac{V_{\text{target}}}{V_{\text{liver}}}\right)$$
+  $$\text{Activity (GBq)} = \left( \text{BSA} - 0.2 + \frac{V_{\text{tumor}}}{V_{\text{total liver}}} \right) \times \left(\frac{V_{\text{target}}}{V_{\text{total liver}}}\right)$$
 * **Key Physics Checks:**
   * Matches official Sirtex Medical package insert specifications.
   * Enforces multi-tier LSF dose reduction rules ($<10\%$: 0%, $10\text{--}15\%$: 20%, $15\text{--}20\%$: 40%, $>20\%$: Contraindicated).
@@ -215,6 +215,17 @@ The radioembolization physics and mathematical models implemented in the **Open 
 * **Mathematical Foundation:** Dual-method calculation via planar geometric mean ($\sqrt{\text{Ant} \times \text{Post}}$) or volumetric 3D SPECT/CT counts:
   $$\text{LSF} = \frac{\text{Counts}_{\text{lungs}}}{\text{Counts}_{\text{lungs}} + \text{Counts}_{\text{liver}}}$$
 * **Safety Thresholds:** Accurately screens against single-infusion lung absorbed dose limits ($\le 30\text{ Gy}$) and cumulative lifetime thresholds ($\le 50\text{ Gy}$).
+
+---
+
+## ⚠️ Model Simplifications, Scope & Limitations
+
+- **Dose Constants (`49.67` vs `50.0 Gy·kg/GBq`):** Partition and Voxel LDM use the exact physical equilibrium constant (`49.67 Gy·kg/GBq`, or `49,670 Gy·g/GBq` when mass is in grams), whereas the MIRD module defaults to `50.0 Gy·kg/GBq` per the TheraSphere package insert (~0.7% difference). Both constants are selectable in the UI.
+- **Reference Lung Mass (`1.0 kg`):** Defaults to the ICRP reference mass of `1.0 kg` (editable in Partition & MIRD). Actual patient lung mass varies (~0.6–1.2 kg), and guidelines recommend CT-derived lung mass when available.
+- **Tissue Density (`1.05 g/cc`):** Defaults to `1.05 g/cc` (literature range `1.03–1.06 g/cc`) for both liver and tumor (editable in Partition & MIRD).
+- **Tumor Dose Reference (`100 Gy`):** Demo report flags use `100 Gy` as an illustrative resin reference; required target doses vary by tumor histology and microsphere type (e.g., higher targets for glass microspheres in HCC).
+- **Synthetic Voxel Demo:** The Voxel LDM & DVH Explorer runs on a synthetic 3D spherical phantom for demonstration and does not load patient DICOM or SPECT/CT images.
+- **Validation Scope:** Unit tests verify formulas against published textbook and package-insert worked examples. This project has **not** been benchmarked against commercial treatment planning systems or clinical patient cohorts. Bug reports and pull requests are welcome via GitHub Issues.
 
 ---
 
