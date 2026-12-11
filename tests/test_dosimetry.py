@@ -175,6 +175,17 @@ class TestPublishedWorkedExamples(unittest.TestCase):
         self.assertAlmostEqual(res.unscaled_activity_gbq, expected_unscaled, delta=0.01)
         self.assertAlmostEqual(res.prescribed_activity_gbq, expected_unscaled * 0.5, delta=0.01)
 
+    def test_sir_spheres_lobar_bsa_warns_when_tumor_exceeds_target(self):
+        res = plan_bsa_activity(
+            height_m=1.75,
+            weight_kg=70.0,
+            tumor_volume_cc=900.0,
+            target_volume_cc=800.0,
+            total_liver_volume_cc=1600.0,
+            lung_shunt_pct=0.0
+        )
+        self.assertTrue(any("exceeds target region volume" in n for n in res.notes))
+
     def test_partition_zero_shunt_has_no_lung_limit(self):
         res = plan_partition_activity(
             tumor_volume_cc=200.0,

@@ -115,6 +115,11 @@ def plan_bsa_activity(
     if tumor_volume_cc > total_liver_volume_cc:
         notes.append("Warning: Tumor volume exceeds total liver volume; capped tumor volume to total liver volume.")
         tumor_volume_cc = total_liver_volume_cc
+    elif tumor_volume_cc > target_volume_cc:
+        notes.append(
+            f"Warning: Tumor volume ({tumor_volume_cc:.1f} cc) exceeds target region volume ({target_volume_cc:.1f} cc); "
+            "verify whether total liver tumor burden or treated-region tumor volume was intended."
+        )
 
     # Calculate BSA
     if formula.lower() == "mosteller":

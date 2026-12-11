@@ -187,6 +187,7 @@
                             </div>
                         </div>
                         <p class="text-[10px] text-slate-400">Default 1.05 g/cc density &amp; 1.0 kg ICRP lung mass (CT lung mass varies ~0.6–1.2 kg). Partition uses 49.67 Gy·kg/GBq; MIRD uses 50.0 (~0.7% diff).</p>
+                        <div id="pm-assumption-warning" class="hidden p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium"></div>
                     </div>
 
                     <button onclick="calculatePartition()" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium py-2.5 rounded-lg text-sm shadow transition flex items-center justify-center space-x-2">
@@ -341,6 +342,8 @@
                             <input id="mird-lung-mass" type="number" step="0.05" value="1.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:outline-none">
                         </div>
                     </div>
+
+                    <div id="mird-assumption-warning" class="hidden p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium"></div>
 
                     <div class="math-box text-xs text-slate-700">
                         Calculated Activity = [Dose_target &times; Mass_target] / [K &times; (1 - LSF)]<br>
@@ -1139,6 +1142,21 @@
 
         // 1. Calculate Partition Model
         async function calculatePartition() {
+            const rawDensity = parseFloat(document.getElementById('pm-density').value);
+            const rawLungMass = parseFloat(document.getElementById('pm-lung-mass').value);
+            const warnEl = document.getElementById('pm-assumption-warning');
+            const warnings = [];
+            const density = (!isNaN(rawDensity) && rawDensity > 0) ? rawDensity : (warnings.push('Tissue Density must be > 0 (using default 1.05 g/cc).'), 1.05);
+            const lungMass = (!isNaN(rawLungMass) && rawLungMass > 0) ? rawLungMass : (warnings.push('Lung Mass must be > 0 (using default 1.00 kg).'), 1.0);
+            if (warnEl) {
+                if (warnings.length > 0) {
+                    warnEl.innerText = '⚠️ ' + warnings.join(' ');
+                    warnEl.classList.remove('hidden');
+                } else {
+                    warnEl.classList.add('hidden');
+                }
+            }
+
             const payload = {
                 target_volume_cc: parseFloat(document.getElementById('pm-target-vol').value),
                 tumor_volume_cc: parseFloat(document.getElementById('pm-tumor-vol').value),
@@ -1147,8 +1165,8 @@
                 desired_tumor_dose_gy: parseFloat(document.getElementById('pm-desired-tumor-dose').value),
                 normal_liver_dose_limit_gy: parseFloat(document.getElementById('pm-normal-liver-limit').value),
                 lung_dose_limit_gy: parseFloat(document.getElementById('pm-lung-limit').value),
-                density_g_per_cc: parseFloat(document.getElementById('pm-density').value) || 1.05,
-                lung_mass_kg: parseFloat(document.getElementById('pm-lung-mass').value) || 1.0,
+                density_g_per_cc: density,
+                lung_mass_kg: lungMass,
                 dose_constant: parseFloat(document.getElementById('pm-constant').value) || 49.67
             };
 
@@ -1223,13 +1241,28 @@
 
         // 2. Calculate MIRD Model
         async function calculateMIRD() {
+            const rawDensity = parseFloat(document.getElementById('mird-density').value);
+            const rawLungMass = parseFloat(document.getElementById('mird-lung-mass').value);
+            const warnEl = document.getElementById('mird-assumption-warning');
+            const warnings = [];
+            const density = (!isNaN(rawDensity) && rawDensity > 0) ? rawDensity : (warnings.push('Tissue Density must be > 0 (using default 1.05 g/cc).'), 1.05);
+            const lungMass = (!isNaN(rawLungMass) && rawLungMass > 0) ? rawLungMass : (warnings.push('Lung Mass must be > 0 (using default 1.00 kg).'), 1.0);
+            if (warnEl) {
+                if (warnings.length > 0) {
+                    warnEl.innerText = '⚠️ ' + warnings.join(' ');
+                    warnEl.classList.remove('hidden');
+                } else {
+                    warnEl.classList.add('hidden');
+                }
+            }
+
             const payload = {
                 desired_dose_gy: parseFloat(document.getElementById('mird-dose').value),
                 target_volume_cc: parseFloat(document.getElementById('mird-vol').value),
                 lung_shunt_pct: parseFloat(document.getElementById('mird-lsf').value),
                 residual_waste_pct: parseFloat(document.getElementById('mird-waste').value),
-                tissue_density_g_per_cc: parseFloat(document.getElementById('mird-density').value) || 1.05,
-                lung_mass_kg: parseFloat(document.getElementById('mird-lung-mass').value) || 1.0,
+                tissue_density_g_per_cc: density,
+                lung_mass_kg: lungMass,
                 exact_constant: document.getElementById('mird-constant').value === 'exact'
             };
             const data = await callApiOrFallback('/api/mird', payload, clientCalculateMIRD);

@@ -208,7 +208,7 @@ The radioembolization physics and mathematical models implemented in the **Open 
   $$\text{BSA} = 0.20247 \times \text{Height (m)}^{0.725} \times \text{Weight (kg)}^{0.425}$$
   $$\text{Activity (GBq)} = \left( \text{BSA} - 0.2 + \frac{V_{\text{tumor}}}{V_{\text{total liver}}} \right) \times \left(\frac{V_{\text{target}}}{V_{\text{total liver}}}\right)$$
 * **Key Physics Checks:**
-  * Matches official Sirtex Medical package insert specifications.
+  * Follows the published formula in the Sirtex Medical package insert.
   * Enforces multi-tier LSF dose reduction rules ($<10\%$: 0%, $10\text{--}15\%$: 20%, $15\text{--}20\%$: 40%, $>20\%$: Contraindicated).
 
 ### 4. Lung Shunt Fraction (LSF) Workup
